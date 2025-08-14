@@ -1,0 +1,6 @@
+{
+  "name": "Self-Playing Ludo Game",
+  "description": "A self-playing version of the classic Ludo board game. Watch four AI players compete, and adjust the game speed with a slider.",
+  "requestFramePermissions": [],
+  "prompt": ""
+}
