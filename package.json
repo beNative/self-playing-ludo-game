@@ -1,20 +1,30 @@
 {
-  "name": "self-playing-ludo-game",
-  "private": true,
-  "version": "0.0.0",
-  "type": "module",
+  "name": "electron-ludo-game",
+  "version": "1.0.0",
+  "description": "A self-playing version of the classic Ludo board game. Watch four AI players compete, and adjust the game speed with a slider.",
+  "main": "dist/main.js",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "start": "npm run build && electron .",
+    "build": "node esbuild.config.js"
   },
+  "keywords": [
+    "ludo",
+    "game",
+    "react",
+    "electron"
+  ],
+  "author": "Tim Sinaeve",
+  "license": "UNLICENSED",
   "dependencies": {
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
-    "@types/node": "^22.14.0",
-    "typescript": "~5.8.2",
-    "vite": "^6.2.0"
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "electron": "^31.2.1",
+    "esbuild": "^0.23.0",
+    "fs-extra": "^11.2.0",
+    "typescript": "^5.5.3"
   }
 }
