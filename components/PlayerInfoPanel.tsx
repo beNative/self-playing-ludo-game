@@ -87,7 +87,6 @@ const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ displayState, onSelec
 
       {displayState.gameHistory.length > 0 && (
         <div ref={logContainerRef} className="space-y-1 mt-3 p-2 bg-gray-50 rounded border border-gray-300 flex-grow min-h-0 overflow-y-auto">
-           <h3 className="text-md font-semibold text-gray-700 mb-1 sticky top-0 bg-gray-50 z-10">Game Log (Click to view state):</h3>
           {displayState.gameHistory.map((entry, index) => {
             const playerColor = getPlayerColorFromLogMessage(entry.message);
             const textColorClass = playerColor ? LOG_TEXT_COLORS[playerColor] : 'text-gray-600';
