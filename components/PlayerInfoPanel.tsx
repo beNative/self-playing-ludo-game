@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { LudoGameState, PlayerColor } from '../types';
 import { TAILWIND_PLAYER_COLORS, TOKENS_PER_PLAYER } from '../constants';
 
@@ -48,6 +48,14 @@ const LOG_TEXT_COLORS: Record<PlayerColor, string> = {
 
 const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ gameState }) => {
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+  const logContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (logContainerRef.current) {
+      logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight;
+    }
+  }, [gameState.turnMessages]);
+
 
   return (
     <div className="p-4 space-y-4 bg-gray-100 rounded-lg shadow-md w-full h-full flex flex-col">
@@ -78,9 +86,9 @@ const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ gameState }) => {
       </div>
 
       {gameState.turnMessages.length > 0 && (
-        <div className="space-y-1 mt-3 p-2 bg-gray-50 rounded border border-gray-300 flex-grow min-h-0 overflow-y-auto">
+        <div ref={logContainerRef} className="space-y-1 mt-3 p-2 bg-gray-50 rounded border border-gray-300 flex-grow min-h-0 overflow-y-auto">
            <h3 className="text-md font-semibold text-gray-700 mb-1">Game Log:</h3>
-          {gameState.turnMessages.slice(-10).map((msg, index) => { // Show last 10 messages
+          {gameState.turnMessages.map((msg, index) => { // Show all messages
             const playerColor = getPlayerColorFromLogMessage(msg);
             const textColorClass = playerColor ? LOG_TEXT_COLORS[playerColor] : 'text-gray-600';
             return (
