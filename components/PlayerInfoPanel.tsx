@@ -18,6 +18,34 @@ const DiceDisplay: React.FC<{ value: number | null }> = ({ value }) => {
   );
 };
 
+// Helper to extract player color from a log message
+const getPlayerColorFromLogMessage = (message: string): PlayerColor | null => {
+  const messageUpperCase = message.toUpperCase();
+  // Simple check for the presence of the color name, order matters if multiple colors are in a message
+  if (messageUpperCase.startsWith('1.') || messageUpperCase.includes(' ROLLED A ')) {
+    if (messageUpperCase.includes(PlayerColor.RED)) return PlayerColor.RED;
+    if (messageUpperCase.includes(PlayerColor.GREEN)) return PlayerColor.GREEN;
+    if (messageUpperCase.includes(PlayerColor.YELLOW)) return PlayerColor.YELLOW;
+    if (messageUpperCase.includes(PlayerColor.BLUE)) return PlayerColor.BLUE;
+  } else {
+    const words = message.split(' ');
+    const colorWord = words.find(word => Object.values(PlayerColor).includes(word.toUpperCase() as PlayerColor));
+     if (colorWord) {
+        return colorWord.toUpperCase() as PlayerColor;
+    }
+  }
+  return null;
+};
+
+// Define specific text colors for the log for better readability on a light background
+const LOG_TEXT_COLORS: Record<PlayerColor, string> = {
+  [PlayerColor.RED]: 'text-red-600',
+  [PlayerColor.GREEN]: 'text-green-600',
+  [PlayerColor.YELLOW]: 'text-yellow-600',
+  [PlayerColor.BLUE]: 'text-blue-600',
+};
+
+
 const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ gameState }) => {
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
 
@@ -52,9 +80,13 @@ const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ gameState }) => {
       {gameState.turnMessages.length > 0 && (
         <div className="space-y-1 mt-3 p-2 bg-gray-50 rounded border border-gray-300 flex-grow min-h-0 overflow-y-auto">
            <h3 className="text-md font-semibold text-gray-700 mb-1">Game Log:</h3>
-          {gameState.turnMessages.slice(-10).map((msg, index) => ( // Show last 10 messages
-            <p key={index} className="text-xs text-gray-600 border-b pb-1 mb-1">{msg}</p>
-          ))}
+          {gameState.turnMessages.slice(-10).map((msg, index) => { // Show last 10 messages
+            const playerColor = getPlayerColorFromLogMessage(msg);
+            const textColorClass = playerColor ? LOG_TEXT_COLORS[playerColor] : 'text-gray-600';
+            return (
+              <p key={index} className={`text-xs font-medium ${textColorClass} border-b pb-1 mb-1`}>{msg}</p>
+            );
+          })}
         </div>
       )}
        <p className="text-sm text-center text-gray-700 font-medium mt-2 min-h-[20px]">{gameState.isRollingDice ? "Rolling..." : gameState.gameMessage}</p>
