@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { LudoGameState, ValidMove, PlayerColor, AnimationPathDetails, AnimatedTokenVisualData } from './types';
 import { LudoGame } from './services/ludoGame';
@@ -7,8 +8,7 @@ import Controls from './components/Controls';
 import { ANIMATION_STEP_DELAY } from './constants';
 
 const App: React.FC = () => {
-  const [startPositionOffset, setStartPositionOffset] = useState<number>(0);
-  const [gameState, setGameState] = useState<LudoGameState>(LudoGame.createInitialGameState(startPositionOffset));
+  const [gameState, setGameState] = useState<LudoGameState>(LudoGame.createInitialGameState());
   const [gameSpeed, setGameSpeed] = useState<number>(1000); 
   const [isGameRunning, setIsGameRunning] = useState<boolean>(false);
   const [turnCounter, setTurnCounter] = useState<number>(0);
@@ -16,34 +16,28 @@ const App: React.FC = () => {
   const [animationPathDetails, setAnimationPathDetails] = useState<AnimationPathDetails | null>(null);
   const [animatedTokenVisualData, setAnimatedTokenVisualData] = useState<AnimatedTokenVisualData | null>(null);
 
-  const handleResetGame = useCallback((offsetToUse?: number) => {
+  const handleResetGame = useCallback(() => {
     setIsGameRunning(false);
     setAnimationPathDetails(null);
     setAnimatedTokenVisualData(null);
-    const actualOffset = typeof offsetToUse === 'number' ? offsetToUse : startPositionOffset;
-    const initialGameState = LudoGame.createInitialGameState(actualOffset);
+    const initialGameState = LudoGame.createInitialGameState();
     setGameState({
         ...initialGameState,
-        turnMessages: [`Game Reset (Offset: ${actualOffset}).`]
+        turnMessages: [`Game Reset.`]
     });
     setTurnCounter(0);
-  }, [startPositionOffset]); // Include startPositionOffset if offsetToUse might be undefined
+  }, []);
 
-  const handleStartPositionOffsetChange = useCallback((newOffset: number) => {
-    setStartPositionOffset(newOffset);
-    handleResetGame(newOffset); // Reset the game with the new offset
-  }, [handleResetGame]);
-  
   const handleStartGame = useCallback(() => {
     if (animationPathDetails) return; 
 
     let currentInitialState = gameState;
     let messages = [...gameState.turnMessages];
 
-    // If game just finished, or if it's the very first start, reset with current offset
+    // If game just finished, or if it's the very first start, reset
     if (gameState.winner || (!isGameRunning && turnCounter === 0 && messages.length <=1 ) ) { 
-        currentInitialState = LudoGame.createInitialGameState(startPositionOffset);
-        messages = [`New game started (Offset: ${startPositionOffset})!`];
+        currentInitialState = LudoGame.createInitialGameState();
+        messages = [`New game started!`];
     } else if (!isGameRunning) {
         messages.push("Game (re)started!");
     }
@@ -51,7 +45,7 @@ const App: React.FC = () => {
     setGameState({ ...currentInitialState, gameMessage: `${currentInitialState.players[currentInitialState.currentPlayerIndex].color}'s turn.`, turnMessages: messages });
     setIsGameRunning(true);
     if (!isGameRunning) setTurnCounter(c => c + 1); 
-  }, [gameState, isGameRunning, animationPathDetails, startPositionOffset, turnCounter]);
+  }, [gameState, isGameRunning, animationPathDetails, turnCounter]);
 
 
   // Main Game Loop 
@@ -186,8 +180,6 @@ const App: React.FC = () => {
             <Controls
               gameSpeed={gameSpeed}
               onGameSpeedChange={setGameSpeed}
-              startPositionOffset={startPositionOffset}
-              onStartPositionOffsetChange={handleStartPositionOffsetChange}
               onStartGame={handleStartGame}
               onResetGame={handleResetGame}
               isGameRunning={isGameRunning && !animationPathDetails} 

@@ -56,7 +56,6 @@ export interface LudoGameState {
   animationPathDetails: AnimationPathDetails | null; // Details for ongoing animation
   animatedTokenVisualData: AnimatedTokenVisualData | null; // Visual data for the token being animated
   currentStartPositions: Record<PlayerColor, number>; // Dynamically calculated start positions
-  startPositionOffset: number; // Offset from BASE_PLAYER_START_POSITIONS (-5 to +5)
 }
 
 export interface ValidMove {

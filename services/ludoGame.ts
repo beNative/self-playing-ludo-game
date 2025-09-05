@@ -19,15 +19,7 @@ import {
 } from '../constants';
 
 export namespace LudoGame {
-  export function createInitialGameState(initialOffset: number = 0): LudoGameState {
-    const currentStartPositionsCalc: Record<PlayerColor, number> = {} as Record<PlayerColor, number>;
-    PLAYER_COLORS_LIST.forEach(color => {
-      const basePos = BASE_PLAYER_START_POSITIONS[color];
-      const effectivePosition = basePos + initialOffset;
-      // Standard modulo operation to handle negative results correctly
-      currentStartPositionsCalc[color] = (effectivePosition % MAIN_PATH_LENGTH + MAIN_PATH_LENGTH) % MAIN_PATH_LENGTH;
-    });
-
+  export function createInitialGameState(): LudoGameState {
     const players: Player[] = PLAYER_COLORS_LIST.map(color => ({
       color,
       tokens: Array.from({ length: TOKENS_PER_PLAYER }, (_, i) => ({
@@ -51,8 +43,7 @@ export namespace LudoGame {
       turnMessages: [],
       animationPathDetails: null,
       animatedTokenVisualData: null,
-      currentStartPositions: currentStartPositionsCalc,
-      startPositionOffset: initialOffset,
+      currentStartPositions: { ...BASE_PLAYER_START_POSITIONS },
     };
   }
 

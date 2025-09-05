@@ -1,10 +1,9 @@
+
 import React from 'react';
 
 interface ControlsProps {
   gameSpeed: number;
   onGameSpeedChange: (speed: number) => void;
-  startPositionOffset: number; // New prop
-  onStartPositionOffsetChange: (offset: number) => void; // New prop
   onStartGame: () => void;
   onResetGame: () => void;
   isGameRunning: boolean;
@@ -14,16 +13,11 @@ interface ControlsProps {
 const Controls: React.FC<ControlsProps> = ({
   gameSpeed,
   onGameSpeedChange,
-  startPositionOffset,
-  onStartPositionOffsetChange,
   onStartGame,
   onResetGame,
   isGameRunning,
   isGameOver,
 }) => {
-  const handleOffsetChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onStartPositionOffsetChange(Number(e.target.value));
-  };
 
   return (
     <div className="p-4 space-y-4 bg-gray-200 rounded-lg shadow-md h-full">
@@ -41,26 +35,6 @@ const Controls: React.FC<ControlsProps> = ({
           value={gameSpeed}
           onChange={(e) => onGameSpeedChange(Number(e.target.value))}
           className="w-full h-2 bg-gray-300 rounded-lg appearance-none cursor-pointer"
-          disabled={isGameRunning && !isGameOver}
-        />
-      </div>
-
-      <div className="flex flex-col items-center space-y-2">
-        <label htmlFor="startOffset" className="block text-sm font-medium text-gray-700">
-          Start Position Offset: {startPositionOffset > 0 ? `+${startPositionOffset}` : startPositionOffset}
-          <span className="text-xs text-gray-500 ml-1">(Resets Game)</span>
-        </label>
-        <input
-          type="range"
-          id="startOffset"
-          name="startOffset"
-          min="-5"
-          max="5"
-          step="1"
-          value={startPositionOffset}
-          onChange={handleOffsetChange}
-          className="w-full h-2 bg-gray-300 rounded-lg appearance-none cursor-pointer"
-          disabled={isGameRunning && !isGameOver} // Disable if game is running
         />
       </div>
 
