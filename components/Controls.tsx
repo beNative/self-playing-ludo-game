@@ -1,4 +1,3 @@
-
 import React from 'react';
 
 interface ControlsProps {
@@ -28,8 +27,6 @@ const Controls: React.FC<ControlsProps> = ({
 
   return (
     <div className="p-4 space-y-4 bg-gray-200 rounded-lg shadow-md">
-      <h3 className="text-xl font-semibold text-center text-gray-800">Game Controls</h3>
-      
       <div className="flex flex-col items-center space-y-2">
         <label htmlFor="speed" className="block text-sm font-medium text-gray-700">
           Game Speed: {gameSpeed}ms ({(1000/gameSpeed).toFixed(1)} turns/sec)

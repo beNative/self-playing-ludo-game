@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { LudoGameState, PlayerColor } from '../types';
 import { TAILWIND_PLAYER_COLORS, TOKENS_PER_PLAYER } from '../constants';
@@ -24,8 +23,6 @@ const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ gameState }) => {
 
   return (
     <div className="p-4 space-y-4 bg-gray-100 rounded-lg shadow-md w-full">
-      <h2 className="text-2xl font-bold text-center text-gray-800">Ludo Game Status</h2>
-
       {gameState.winner && (
         <div className={`p-3 rounded-md text-center font-semibold text-xl ${TAILWIND_PLAYER_COLORS[gameState.winner].bg} ${TAILWIND_PLAYER_COLORS[gameState.winner].text}`}>
           {gameState.winner} Wins!

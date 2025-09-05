@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { LudoGameState, ValidMove, PlayerColor, AnimationPathDetails, AnimatedTokenVisualData } from './types';
 import { LudoGame } from './services/ludoGame';
@@ -194,7 +193,7 @@ const App: React.FC = () => {
         </aside>
       </div>
       <footer className="text-center text-gray-400 text-sm mt-auto">
-        Original game concept and prompts by Tim Sinaeve.
+        &copy; 2025 Tim Sinaeve. All rights reserved.
       </footer>
     </div>
   );
