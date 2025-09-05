@@ -84,6 +84,11 @@ const App: React.FC = () => {
     }
   }, [isGameRunning]);
 
+  const handlePauseResumeGame = useCallback(() => {
+    if (gameState.winner || animationPathDetails || viewedHistoryIndex !== null) return;
+    setIsGameRunning(prev => !prev);
+  }, [gameState.winner, animationPathDetails, viewedHistoryIndex]);
+
   // Main Game Loop 
   useEffect(() => {
     if (!isGameRunning || gameState.winner || animationPathDetails || viewedHistoryIndex !== null) {
@@ -246,9 +251,11 @@ const App: React.FC = () => {
               onGameSpeedChange={setGameSpeed}
               onStartGame={handleStartGame}
               onResetGame={handleResetGame}
+              onPauseResumeGame={handlePauseResumeGame}
               isGameRunning={isGameRunning && !animationPathDetails} 
               isGameOver={!!gameState.winner}
               isViewingHistory={viewedHistoryIndex !== null}
+              hasGameStarted={turnCounter > 0}
             />
           </div>
         </aside>
