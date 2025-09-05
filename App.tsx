@@ -42,6 +42,55 @@ const App: React.FC = () => {
     setGameState(initialGameState);
     setTurnCounter(0);
   }, []);
+  
+  const handleHistorySelect = useCallback((index: number) => {
+    setViewedHistoryIndex(index);
+    if (isGameRunning) {
+        setIsGameRunning(false); // Pause the game
+    }
+  }, [isGameRunning]);
+
+  // Keyboard navigation for game log
+  const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    if (event.target instanceof HTMLInputElement || 
+        event.target instanceof HTMLTextAreaElement ||
+        event.target instanceof HTMLSelectElement) {
+      return;
+    }
+
+    const historyLength = gameState.gameHistory.length;
+    if (historyLength === 0) return;
+
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+
+      let currentIndex = viewedHistoryIndex;
+      let newIndex: number;
+
+      if (currentIndex === null) {
+        // If no item is selected, start from the end.
+        newIndex = historyLength - 1;
+      } else {
+        if (event.key === 'ArrowUp') {
+          newIndex = Math.max(0, currentIndex - 1);
+        } else { // ArrowDown
+          newIndex = Math.min(historyLength - 1, currentIndex + 1);
+        }
+      }
+
+      if (newIndex !== currentIndex) {
+        handleHistorySelect(newIndex);
+      }
+    }
+  }, [gameState.gameHistory.length, viewedHistoryIndex, handleHistorySelect]);
+
+  useEffect(() => {
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [handleKeyDown]);
+
 
   const handleStartGame = useCallback(() => {
     if (animationPathDetails || (isGameRunning && viewedHistoryIndex === null)) return; 
@@ -77,13 +126,6 @@ const App: React.FC = () => {
     if (!isGameRunning) setTurnCounter(c => c + 1); 
   }, [gameState, isGameRunning, animationPathDetails, turnCounter, viewedHistoryIndex]);
   
-  const handleHistorySelect = useCallback((index: number) => {
-    setViewedHistoryIndex(index);
-    if (isGameRunning) {
-        setIsGameRunning(false); // Pause the game
-    }
-  }, [isGameRunning]);
-
   const handlePauseResumeGame = useCallback(() => {
     if (gameState.winner || animationPathDetails || viewedHistoryIndex !== null) return;
     setIsGameRunning(prev => !prev);
