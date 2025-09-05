@@ -178,18 +178,22 @@ const App: React.FC = () => {
           {/* Pass currentStartPositions to Board if needed for dynamic display */}
           <Board gameState={gameState} animatedTokenVisualData={animatedTokenVisualData} />
         </main>
-        <aside className="w-full md:w-96 flex-shrink-0 flex flex-col space-y-4">
-          <PlayerInfoPanel gameState={gameState} />
-          <Controls
-            gameSpeed={gameSpeed}
-            onGameSpeedChange={setGameSpeed}
-            startPositionOffset={startPositionOffset}
-            onStartPositionOffsetChange={handleStartPositionOffsetChange}
-            onStartGame={handleStartGame}
-            onResetGame={handleResetGame}
-            isGameRunning={isGameRunning && !animationPathDetails} 
-            isGameOver={!!gameState.winner}
-          />
+        <aside className="w-full md:w-96 flex-shrink-0 flex flex-col space-y-4 md:h-[750px]">
+          <div className="h-[calc(55%-0.5rem)]">
+            <PlayerInfoPanel gameState={gameState} />
+          </div>
+          <div className="h-[calc(45%-0.5rem)]">
+            <Controls
+              gameSpeed={gameSpeed}
+              onGameSpeedChange={setGameSpeed}
+              startPositionOffset={startPositionOffset}
+              onStartPositionOffsetChange={handleStartPositionOffsetChange}
+              onStartGame={handleStartGame}
+              onResetGame={handleResetGame}
+              isGameRunning={isGameRunning && !animationPathDetails} 
+              isGameOver={!!gameState.winner}
+            />
+          </div>
         </aside>
       </div>
       <footer className="text-center text-gray-400 text-sm mt-auto">

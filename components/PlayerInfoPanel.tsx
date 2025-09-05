@@ -22,7 +22,7 @@ const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ gameState }) => {
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
 
   return (
-    <div className="p-4 space-y-4 bg-gray-100 rounded-lg shadow-md w-full">
+    <div className="p-4 space-y-4 bg-gray-100 rounded-lg shadow-md w-full h-full flex flex-col">
       {gameState.winner && (
         <div className={`p-3 rounded-md text-center font-semibold text-xl ${TAILWIND_PLAYER_COLORS[gameState.winner].bg} ${TAILWIND_PLAYER_COLORS[gameState.winner].text}`}>
           {gameState.winner} Wins!
@@ -50,7 +50,7 @@ const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ gameState }) => {
       </div>
 
       {gameState.turnMessages.length > 0 && (
-        <div className="space-y-1 mt-3 p-2 bg-gray-50 rounded border border-gray-300 max-h-48 overflow-y-auto">
+        <div className="space-y-1 mt-3 p-2 bg-gray-50 rounded border border-gray-300 flex-grow min-h-0 overflow-y-auto">
            <h3 className="text-md font-semibold text-gray-700 mb-1">Game Log:</h3>
           {gameState.turnMessages.slice(-10).map((msg, index) => ( // Show last 10 messages
             <p key={index} className="text-xs text-gray-600 border-b pb-1 mb-1">{msg}</p>
