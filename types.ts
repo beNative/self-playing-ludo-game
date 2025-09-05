@@ -1,4 +1,5 @@
 
+// FIX: Defined PlayerColor enum here to resolve a circular dependency between types.ts and constants.ts.
 export enum PlayerColor {
   RED = 'RED',
   GREEN = 'GREEN',
@@ -45,6 +46,13 @@ export interface AnimatedTokenVisualData {
   visualPosition: number; // Current logical position for display during animation
 }
 
+export interface HistoryEntry {
+  message: string;
+  // The snapshot should not contain its own history to prevent recursive and bloated data structures.
+  gameStateSnapshot: Omit<LudoGameState, 'gameHistory'>;
+}
+
+
 export interface LudoGameState {
   players: Player[];
   currentPlayerIndex: number;
@@ -52,10 +60,10 @@ export interface LudoGameState {
   winner: PlayerColor | null;
   gameMessage: string;
   isRollingDice: boolean;
-  turnMessages: string[];
   animationPathDetails: AnimationPathDetails | null; // Details for ongoing animation
   animatedTokenVisualData: AnimatedTokenVisualData | null; // Visual data for the token being animated
   currentStartPositions: Record<PlayerColor, number>; // Dynamically calculated start positions
+  gameHistory: HistoryEntry[];
 }
 
 export interface ValidMove {

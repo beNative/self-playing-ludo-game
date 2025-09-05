@@ -1,6 +1,5 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
-import { LudoGameState, ValidMove, PlayerColor, AnimationPathDetails, AnimatedTokenVisualData } from './types';
+import { LudoGameState, ValidMove, PlayerColor, AnimationPathDetails, AnimatedTokenVisualData, HistoryEntry } from './types';
 import { LudoGame } from './services/ludoGame';
 import Board from './components/Board';
 import PlayerInfoPanel from './components/PlayerInfoPanel';
@@ -15,42 +14,79 @@ const App: React.FC = () => {
   
   const [animationPathDetails, setAnimationPathDetails] = useState<AnimationPathDetails | null>(null);
   const [animatedTokenVisualData, setAnimatedTokenVisualData] = useState<AnimatedTokenVisualData | null>(null);
+  const [viewedHistoryIndex, setViewedHistoryIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    const initialGameState = LudoGame.createInitialGameState();
+    // FIX: Correctly create a snapshot by destructuring to remove 'gameHistory', satisfying the Omit<LudoGameState, 'gameHistory'> type.
+    const { gameHistory, ...snapshot } = initialGameState;
+    initialGameState.gameHistory = [{
+      message: '1. Game Ready. Press Start.',
+      gameStateSnapshot: snapshot
+    }];
+    setGameState(initialGameState);
+  }, []);
 
   const handleResetGame = useCallback(() => {
     setIsGameRunning(false);
     setAnimationPathDetails(null);
     setAnimatedTokenVisualData(null);
+    setViewedHistoryIndex(null);
     const initialGameState = LudoGame.createInitialGameState();
-    setGameState({
-        ...initialGameState,
-        turnMessages: [`Game Reset.`]
-    });
+    // FIX: Correctly create a snapshot by destructuring to remove 'gameHistory', satisfying the Omit<LudoGameState, 'gameHistory'> type.
+    const { gameHistory, ...snapshot } = initialGameState;
+    initialGameState.gameHistory = [{
+      message: '1. Game Reset.',
+      gameStateSnapshot: snapshot
+    }];
+    setGameState(initialGameState);
     setTurnCounter(0);
   }, []);
 
   const handleStartGame = useCallback(() => {
-    if (animationPathDetails) return; 
+    if (animationPathDetails || (isGameRunning && viewedHistoryIndex === null)) return; 
 
-    let currentInitialState = gameState;
-    let messages = [...gameState.turnMessages];
-
-    // If game just finished, or if it's the very first start, reset
-    if (gameState.winner || (!isGameRunning && turnCounter === 0 && messages.length <=1 ) ) { 
-        currentInitialState = LudoGame.createInitialGameState();
-        messages = [`New game started!`];
-    } else if (!isGameRunning) {
-        messages.push("Game (re)started!");
+    // If viewing history, just resume the game
+    if (viewedHistoryIndex !== null) {
+        setViewedHistoryIndex(null);
+        setIsGameRunning(true);
+        return;
     }
     
-    setGameState({ ...currentInitialState, gameMessage: `${currentInitialState.players[currentInitialState.currentPlayerIndex].color}'s turn.`, turnMessages: messages });
+    let currentInitialState = gameState;
+
+    // If game just finished, or if it's the very first start, reset
+    if (gameState.winner || turnCounter === 0) { 
+        const initialGameState = LudoGame.createInitialGameState();
+        // FIX: Correctly create a snapshot by destructuring to remove 'gameHistory', satisfying the Omit<LudoGameState, 'gameHistory'> type.
+        const { gameHistory, ...snapshot } = initialGameState;
+        initialGameState.gameHistory = [{
+            message: '1. New Game Started!',
+            gameStateSnapshot: snapshot,
+        }];
+        currentInitialState = initialGameState;
+    } else {
+        const message = `${currentInitialState.gameHistory.length + 1}. Game Resumed.`;
+        // FIX: Correctly create a snapshot by destructuring to remove 'gameHistory', satisfying the Omit<LudoGameState, 'gameHistory'> type.
+        const { gameHistory, ...snapshot } = currentInitialState;
+        currentInitialState.gameHistory.push({ message, gameStateSnapshot: snapshot });
+    }
+    
+    setGameState({ ...currentInitialState, gameMessage: `${currentInitialState.players[currentInitialState.currentPlayerIndex].color}'s turn.` });
     setIsGameRunning(true);
     if (!isGameRunning) setTurnCounter(c => c + 1); 
-  }, [gameState, isGameRunning, animationPathDetails, turnCounter]);
-
+  }, [gameState, isGameRunning, animationPathDetails, turnCounter, viewedHistoryIndex]);
+  
+  const handleHistorySelect = useCallback((index: number) => {
+    setViewedHistoryIndex(index);
+    if (isGameRunning) {
+        setIsGameRunning(false); // Pause the game
+    }
+  }, [isGameRunning]);
 
   // Main Game Loop 
   useEffect(() => {
-    if (!isGameRunning || gameState.winner || animationPathDetails) {
+    if (!isGameRunning || gameState.winner || animationPathDetails || viewedHistoryIndex !== null) {
       if(gameState.winner && isGameRunning) setIsGameRunning(false);
       return;
     }
@@ -64,21 +100,30 @@ const App: React.FC = () => {
 
       setTimeout(() => {
         setGameState(prevGs => {
+            const rollMessage = `${prevGs.gameHistory.length + 1}. ${currentPlayer.color} rolled a ${diceRollValue}.`;
             const gsAfterRoll = {
                 ...prevGs, 
                 diceValue: diceRollValue, 
                 isRollingDice: false, 
                 gameMessage: `${currentPlayer.color} rolled a ${diceRollValue}.`
             };
-            const rollMessage = `${gsAfterRoll.turnMessages.length + 1}. ${currentPlayer.color} rolled a ${diceRollValue}.`;
-            const updatedTurnMessages = [...gsAfterRoll.turnMessages, rollMessage];
+            // FIX: Correctly create a snapshot by destructuring to remove 'gameHistory', satisfying the Omit<LudoGameState, 'gameHistory'> type.
+            const { gameHistory, ...snapshotAfterRoll } = gsAfterRoll;
+            gsAfterRoll.gameHistory.push({ message: rollMessage, gameStateSnapshot: snapshotAfterRoll });
 
             const validMoves = LudoGame.getValidMoves(gsAfterRoll, currentPlayer.color, diceRollValue);
 
             if (validMoves.length === 0) {
               const { newGameState, turnMessage } = LudoGame.passTurn(gsAfterRoll, currentPlayer.color, diceRollValue);
-              const passMessage = `${updatedTurnMessages.length + 1}. ${turnMessage}`;
-              return { ...newGameState, turnMessages: [...updatedTurnMessages, passMessage]}; 
+              const passMessage = `${gsAfterRoll.gameHistory.length + 1}. ${turnMessage}`;
+              
+              // We need to carry over the history that was just added.
+              const finalState = {...newGameState, gameHistory: [...gsAfterRoll.gameHistory]};
+              // FIX: Correctly create a snapshot by destructuring to remove 'gameHistory', satisfying the Omit<LudoGameState, 'gameHistory'> type.
+              const { gameHistory, ...finalSnapshot } = finalState;
+              finalState.gameHistory.push({ message: passMessage, gameStateSnapshot: finalSnapshot});
+
+              return finalState; 
             } else {
               const chosenMove = LudoGame.selectAiMove(gsAfterRoll, currentPlayer.color, diceRollValue, validMoves);
               if (chosenMove) {
@@ -91,16 +136,21 @@ const App: React.FC = () => {
                   tokenId: chosenMove.tokenId,
                   pathCells,
                   currentStep: 0,
-                  finalGameState,
+                  finalGameState: { ...finalGameState, gameHistory: gsAfterRoll.gameHistory }, // Carry history into animation
                   turnMessageForLog: turnMessage, 
                   bonusTurnAfterAnimation: bonusTurn,
                   diceValue: diceRollValue,
                 });
-                return {...gsAfterRoll, turnMessages: updatedTurnMessages, gameMessage: `${currentPlayer.color} rolled ${diceRollValue}. Planning move...`}; 
+
+                return {...gsAfterRoll, gameMessage: `${currentPlayer.color} rolled ${diceRollValue}. Planning move...`}; 
               } else {
-                const { newGameState, turnMessage } = LudoGame.passTurn(gsAfterRoll, currentPlayer.color, diceRollValue);
-                const aiFailMessage = `${updatedTurnMessages.length + 1}. ${turnMessage} (AI failed to select move).`;
-                return {...newGameState, turnMessages: [...updatedTurnMessages, aiFailMessage]};
+                 const { newGameState, turnMessage } = LudoGame.passTurn(gsAfterRoll, currentPlayer.color, diceRollValue);
+                 const aiFailMessage = `${gsAfterRoll.gameHistory.length + 1}. ${turnMessage} (AI failed to select move).`;
+                 const finalState = {...newGameState, gameHistory: [...gsAfterRoll.gameHistory]};
+                 // FIX: Correctly create a snapshot by destructuring to remove 'gameHistory', satisfying the Omit<LudoGameState, 'gameHistory'> type.
+                 const { gameHistory, ...finalSnapshot } = finalState;
+                 finalState.gameHistory.push({ message: aiFailMessage, gameStateSnapshot: finalSnapshot});
+                 return finalState;
               }
             }
         });
@@ -114,7 +164,7 @@ const App: React.FC = () => {
 
     return () => clearTimeout(gameLoopTimeout);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isGameRunning, gameSpeed, turnCounter, gameState.winner, animationPathDetails]); 
+  }, [isGameRunning, gameSpeed, turnCounter, gameState.winner, animationPathDetails, viewedHistoryIndex]); 
 
 
   // Animation Effect Loop
@@ -139,8 +189,15 @@ const App: React.FC = () => {
       return () => clearTimeout(animationStepTimeout);
 
     } else {
-      const finalMessages = [...finalGameState.turnMessages, `${finalGameState.turnMessages.length +1}. ${turnMessageForLog}`];
-      setGameState({ ...finalGameState, turnMessages: finalMessages, diceValue: diceValue });
+      const finalMessages = [...finalGameState.gameHistory];
+      const moveMessage = `${finalMessages.length +1}. ${turnMessageForLog}`;
+      const finalStateWithMove = { ...finalGameState, diceValue: diceValue, gameHistory: finalMessages };
+      
+      // FIX: Correctly create a snapshot by destructuring to remove 'gameHistory', satisfying the Omit<LudoGameState, 'gameHistory'> type.
+      const { gameHistory, ...snapshot } = finalStateWithMove;
+      finalStateWithMove.gameHistory.push({message: moveMessage, gameStateSnapshot: snapshot});
+
+      setGameState(finalStateWithMove);
       
       setAnimatedTokenVisualData(null);
       setAnimationPathDetails(null);
@@ -149,6 +206,10 @@ const App: React.FC = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animationPathDetails]);
 
+  // Determine the state to display (live or historical)
+  const displayState = (viewedHistoryIndex !== null && gameState.gameHistory[viewedHistoryIndex])
+    ? { ...gameState.gameHistory[viewedHistoryIndex].gameStateSnapshot, gameHistory: gameState.gameHistory }
+    : gameState;
 
   return (
     <div className="min-h-screen bg-gray-800 text-white flex flex-col items-center p-4 space-y-6">
@@ -169,12 +230,15 @@ const App: React.FC = () => {
 
       <div className="flex flex-col md:flex-row gap-6 w-full max-w-6xl">
         <main className="flex-grow flex justify-center items-center">
-          {/* Pass currentStartPositions to Board if needed for dynamic display */}
-          <Board gameState={gameState} animatedTokenVisualData={animatedTokenVisualData} />
+          <Board gameState={displayState} animatedTokenVisualData={animatedTokenVisualData} />
         </main>
         <aside className="w-full md:w-96 flex-shrink-0 flex flex-col space-y-4 md:h-[750px]">
           <div className="flex-grow min-h-0">
-            <PlayerInfoPanel gameState={gameState} />
+            <PlayerInfoPanel 
+              displayState={displayState} 
+              onSelectHistoryEntry={handleHistorySelect}
+              selectedHistoryIndex={viewedHistoryIndex}
+            />
           </div>
           <div className="flex-shrink-0">
             <Controls
@@ -184,6 +248,7 @@ const App: React.FC = () => {
               onResetGame={handleResetGame}
               isGameRunning={isGameRunning && !animationPathDetails} 
               isGameOver={!!gameState.winner}
+              isViewingHistory={viewedHistoryIndex !== null}
             />
           </div>
         </aside>

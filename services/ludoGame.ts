@@ -1,4 +1,3 @@
-
 import {
   LudoGameState,
   Player,
@@ -40,10 +39,10 @@ export namespace LudoGame {
       winner: null,
       gameMessage: "Game started! Red's turn.",
       isRollingDice: false,
-      turnMessages: [],
       animationPathDetails: null,
       animatedTokenVisualData: null,
       currentStartPositions: { ...BASE_PLAYER_START_POSITIONS },
+      gameHistory: [],
     };
   }
 

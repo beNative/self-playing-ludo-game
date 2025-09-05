@@ -1,16 +1,17 @@
 import React, { useEffect, useRef } from 'react';
-import { LudoGameState, PlayerColor } from '../types';
+import { LudoGameState, PlayerColor, HistoryEntry } from '../types';
 import { TAILWIND_PLAYER_COLORS, TOKENS_PER_PLAYER } from '../constants';
 
 interface PlayerInfoPanelProps {
-  gameState: LudoGameState;
+  displayState: LudoGameState;
+  onSelectHistoryEntry: (index: number) => void;
+  selectedHistoryIndex: number | null;
 }
 
 const DiceDisplay: React.FC<{ value: number | null }> = ({ value }) => {
   if (value === null) {
     return <div className="w-16 h-16 border-2 border-gray-400 rounded-lg flex items-center justify-center text-2xl text-gray-400">?</div>;
   }
-  // Simple text display for dice, could be improved with dots
   return (
     <div className="w-16 h-16 border-2 border-black bg-white rounded-lg flex items-center justify-center text-4xl font-bold text-black shadow-lg">
       {value}
@@ -18,26 +19,17 @@ const DiceDisplay: React.FC<{ value: number | null }> = ({ value }) => {
   );
 };
 
-// Helper to extract player color from a log message
 const getPlayerColorFromLogMessage = (message: string): PlayerColor | null => {
   const messageUpperCase = message.toUpperCase();
-  // Simple check for the presence of the color name, order matters if multiple colors are in a message
-  if (messageUpperCase.startsWith('1.') || messageUpperCase.includes(' ROLLED A ')) {
-    if (messageUpperCase.includes(PlayerColor.RED)) return PlayerColor.RED;
-    if (messageUpperCase.includes(PlayerColor.GREEN)) return PlayerColor.GREEN;
-    if (messageUpperCase.includes(PlayerColor.YELLOW)) return PlayerColor.YELLOW;
-    if (messageUpperCase.includes(PlayerColor.BLUE)) return PlayerColor.BLUE;
-  } else {
-    const words = message.split(' ');
-    const colorWord = words.find(word => Object.values(PlayerColor).includes(word.toUpperCase() as PlayerColor));
-     if (colorWord) {
-        return colorWord.toUpperCase() as PlayerColor;
-    }
+  const words = message.split(' ');
+  // Find the first word that is a player color
+  const colorWord = words.find(word => Object.values(PlayerColor).includes(word.toUpperCase() as PlayerColor));
+  if (colorWord) {
+    return colorWord.toUpperCase() as PlayerColor;
   }
   return null;
 };
 
-// Define specific text colors for the log for better readability on a light background
 const LOG_TEXT_COLORS: Record<PlayerColor, string> = {
   [PlayerColor.RED]: 'text-red-600',
   [PlayerColor.GREEN]: 'text-green-600',
@@ -46,22 +38,30 @@ const LOG_TEXT_COLORS: Record<PlayerColor, string> = {
 };
 
 
-const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ gameState }) => {
-  const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ displayState, onSelectHistoryEntry, selectedHistoryIndex }) => {
+  const currentPlayer = displayState.players[displayState.currentPlayerIndex];
   const logContainerRef = useRef<HTMLDivElement>(null);
+  const selectedLogItemRef = useRef<HTMLParagraphElement>(null);
 
+  // Auto-scroll to bottom only if we are not viewing history
   useEffect(() => {
-    if (logContainerRef.current) {
+    if (logContainerRef.current && selectedHistoryIndex === null) {
       logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight;
     }
-  }, [gameState.turnMessages]);
+  }, [displayState.gameHistory, selectedHistoryIndex]);
 
+  // Scroll the selected history item into view
+  useEffect(() => {
+    if (selectedLogItemRef.current) {
+        selectedLogItemRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedHistoryIndex]);
 
   return (
     <div className="p-4 space-y-4 bg-gray-100 rounded-lg shadow-md w-full h-full flex flex-col">
-      {gameState.winner && (
-        <div className={`p-3 rounded-md text-center font-semibold text-xl ${TAILWIND_PLAYER_COLORS[gameState.winner].bg} ${TAILWIND_PLAYER_COLORS[gameState.winner].text}`}>
-          {gameState.winner} Wins!
+      {displayState.winner && (
+        <div className={`p-3 rounded-md text-center font-semibold text-xl ${TAILWIND_PLAYER_COLORS[displayState.winner].bg} ${TAILWIND_PLAYER_COLORS[displayState.winner].text}`}>
+          {displayState.winner} Wins!
         </div>
       )}
 
@@ -72,12 +72,12 @@ const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ gameState }) => {
             {currentPlayer.color}
           </p>
         </div>
-        <DiceDisplay value={gameState.diceValue} />
+        <DiceDisplay value={displayState.diceValue} />
       </div>
       
       <div className="space-y-2">
         <h3 className="text-lg font-semibold text-gray-700">Player Scores:</h3>
-        {gameState.players.map(player => (
+        {displayState.players.map(player => (
           <div key={player.color} className={`p-2 rounded flex justify-between items-center text-sm ${TAILWIND_PLAYER_COLORS[player.color].bg} ${TAILWIND_PLAYER_COLORS[player.color].text}`}>
             <span>{player.color}</span>
             <span>{player.tokens.filter(t => t.state === 'FINISHED').length} / {TOKENS_PER_PLAYER} Home</span>
@@ -85,19 +85,28 @@ const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ gameState }) => {
         ))}
       </div>
 
-      {gameState.turnMessages.length > 0 && (
+      {displayState.gameHistory.length > 0 && (
         <div ref={logContainerRef} className="space-y-1 mt-3 p-2 bg-gray-50 rounded border border-gray-300 flex-grow min-h-0 overflow-y-auto">
-           <h3 className="text-md font-semibold text-gray-700 mb-1">Game Log:</h3>
-          {gameState.turnMessages.map((msg, index) => { // Show all messages
-            const playerColor = getPlayerColorFromLogMessage(msg);
+           <h3 className="text-md font-semibold text-gray-700 mb-1 sticky top-0 bg-gray-50 z-10">Game Log (Click to view state):</h3>
+          {displayState.gameHistory.map((entry, index) => {
+            const playerColor = getPlayerColorFromLogMessage(entry.message);
             const textColorClass = playerColor ? LOG_TEXT_COLORS[playerColor] : 'text-gray-600';
+            const isSelected = index === selectedHistoryIndex;
             return (
-              <p key={index} className={`text-xs font-medium ${textColorClass} border-b pb-1 mb-1`}>{msg}</p>
+              <p 
+                key={index} 
+                ref={isSelected ? selectedLogItemRef : null}
+                className={`text-xs font-medium ${textColorClass} border-b pb-1 mb-1 cursor-pointer transition-colors duration-150 ${isSelected ? 'bg-blue-200 rounded p-1' : 'hover:bg-gray-200'}`}
+                onClick={() => onSelectHistoryEntry(index)}
+                aria-current={isSelected ? 'step' : undefined}
+              >
+                {entry.message}
+              </p>
             );
           })}
         </div>
       )}
-       <p className="text-sm text-center text-gray-700 font-medium mt-2 min-h-[20px]">{gameState.isRollingDice ? "Rolling..." : gameState.gameMessage}</p>
+       <p className="text-sm text-center text-gray-700 font-medium mt-2 min-h-[20px]">{displayState.isRollingDice ? "Rolling..." : displayState.gameMessage}</p>
     </div>
   );
 };
