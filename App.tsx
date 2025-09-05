@@ -179,7 +179,7 @@ const App: React.FC = () => {
           {/* Pass currentStartPositions to Board if needed for dynamic display */}
           <Board gameState={gameState} animatedTokenVisualData={animatedTokenVisualData} />
         </main>
-        <aside className="w-full md:w-1/3 flex flex-col space-y-4">
+        <aside className="w-full md:w-96 flex-shrink-0 flex flex-col space-y-4">
           <PlayerInfoPanel gameState={gameState} />
           <Controls
             gameSpeed={gameSpeed}

@@ -23,7 +23,7 @@ const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ gameState }) => {
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
 
   return (
-    <div className="p-4 space-y-4 bg-gray-100 rounded-lg shadow-md w-full md:w-96">
+    <div className="p-4 space-y-4 bg-gray-100 rounded-lg shadow-md w-full">
       <h2 className="text-2xl font-bold text-center text-gray-800">Ludo Game Status</h2>
 
       {gameState.winner && (
@@ -55,7 +55,7 @@ const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ gameState }) => {
       {gameState.turnMessages.length > 0 && (
         <div className="space-y-1 mt-3 p-2 bg-gray-50 rounded border border-gray-300 max-h-48 overflow-y-auto">
            <h3 className="text-md font-semibold text-gray-700 mb-1">Game Log:</h3>
-          {gameState.turnMessages.slice(-5).map((msg, index) => ( // Show last 5 messages
+          {gameState.turnMessages.slice(-10).map((msg, index) => ( // Show last 10 messages
             <p key={index} className="text-xs text-gray-600 border-b pb-1 mb-1">{msg}</p>
           ))}
         </div>
@@ -66,4 +66,3 @@ const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({ gameState }) => {
 };
 
 export default PlayerInfoPanel;
-    
