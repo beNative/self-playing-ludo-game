@@ -194,9 +194,7 @@ const App: React.FC = () => {
         </aside>
       </div>
       <footer className="text-center text-gray-400 text-sm mt-auto">
-        Ludo Game simulation. Enjoy the automatic gameplay!
-        <br />
-        Origineel spelconcept en prompts door Tim Sinaeve.
+        Original game concept and prompts by Tim Sinaeve.
       </footer>
     </div>
   );
